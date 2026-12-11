@@ -1,3 +1,5 @@
+import json
+
 from uuid import uuid4
 from unittest import mock
 import responses
@@ -264,6 +266,37 @@ class CeleryLogTestCase(BaseTestCase):
                 assert_length_equal(logged_data.celery_task_run_started, 0)
                 assert_equal(logged_data.celery_task_invocation_duplicate[0].celery_task_id, unique_task_id)
 
+    @override_settings(SECURITY_LOG_TASK_RESULT_LENGTH=10)
+    def test_celery_task_result_should_be_truncated(self):
+        with capture_security_logs() as logged_data:
+            sum_task.apply(args=(20 * 'a', 20 * 'b'))
+            assert_equal(logged_data.celery_task_run_succeeded[0].result, '"' + 8 * 'a' + TRUNCATION_CHAR)
+
+    @override_settings(SECURITY_LOG_TASK_RESULT_LENGTH=10)
+    def test_short_celery_task_result_should_not_be_truncated(self):
+        with capture_security_logs() as logged_data:
+            sum_task.apply(args=([1, 2], [3]))
+            assert_equal(logged_data.celery_task_run_succeeded[0].result, [1, 2, 3])
+
+    @override_settings(SECURITY_LOG_TASK_RESULT_LENGTH=100, SECURITY_LOG_JSON_STRING_LENGTH=10)
+    def test_json_celery_task_result_should_be_truncated(self):
+        with capture_security_logs() as logged_data:
+            sum_task.apply(args=([{'a': 50 * 'a'}], [{'b': 50 * 'b'}]))
+            assert_equal(
+                json.loads(logged_data.celery_task_run_succeeded[0].result),
+                [{'a': 9 * 'a' + TRUNCATION_CHAR}, {'b': 9 * 'b' + TRUNCATION_CHAR}]
+            )
+
+    @override_settings(SECURITY_LOG_TASK_RESULT_LENGTH=None)
+    def test_celery_task_result_truncation_should_be_turned_off(self):
+        with capture_security_logs() as logged_data:
+            sum_task.apply(args=(20000 * 'a', 20000 * 'b'))
+            assert_equal(logged_data.celery_task_run_succeeded[0].result, 20000 * 'a' + 20000 * 'b')
+
+    @override_settings(SECURITY_BACKEND_WRITERS={'sql'}, SECURITY_LOG_TASK_RESULT_LENGTH=10)
+    def test_truncated_celery_task_result_should_be_logged_in_sql_backend(self):
+        sum_task.apply(args=(20 * 'a', 20 * 'b'))
+        assert_equal(SQLCeleryTaskRunLog.objects.get().result, '"' + 8 * 'a' + TRUNCATION_CHAR)
 
     @override_settings(SECURITY_BACKEND_WRITERS={'sql'})
     @data_consumer('create_user')

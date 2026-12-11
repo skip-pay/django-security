@@ -226,6 +226,10 @@ Setup
 
   If request/response body are in JSON format and body is longer than allowed the truncating is done with a smarter way. String JSON values longer than value of this setting are truncated. Default value is ``250``. If you set ``None`` value this method will not be used.
 
+.. attribute:: SECURITY_LOG_TASK_RESULT_LENGTH
+
+  Maximal length of logged celery task result. If the JSON representation of the result is longer, the result is logged as this representation truncated to the defined number of chars (JSON string values are shortened first according to ``SECURITY_LOG_JSON_STRING_LENGTH``). Default value is ``10000``. If you set ``None`` value the result will not be truncated.
+
 .. attribute:: SECURITY_COMMAND_LOG_EXCLUDED_COMMANDS
 
   Because logger supports Django command logging too this setting contains list of commands that are omitted from logging. Default value is ``('runserver', 'makemigrations', 'migrate', 'sqlmigrate', 'showmigrations', 'shell', 'shell_plus', 'test', 'help', 'reset_db', 'compilemessages', 'makemessages', 'dumpdata', 'loaddata')``.

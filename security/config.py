@@ -12,6 +12,7 @@ DEFAULTS = {
         'application/json', 'application/xml', 'text/xml', 'text/csv',
     ),
     'LOG_JSON_STRING_LENGTH': 250,
+    'LOG_TASK_RESULT_LENGTH': 10000,
     'COMMAND_LOG_EXCLUDED_COMMANDS': (
         'runserver', 'makemigrations', 'migrate', 'sqlmigrate', 'showmigrations', 'shell', 'shell_plus', 'test',
         'help', 'reset_db', 'compilemessages', 'makemessages', 'dumpdata', 'loaddata', 'init_elasticsearch_log'
