@@ -54,8 +54,13 @@ field_labels = {
 
 
 def display_json(value, indent=4):
-    dict_value = json.loads(value) if isinstance(value, str) else value
-    return json.dumps(dict_value, indent=indent, ensure_ascii=False)
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            # Truncated values are not valid JSON and are displayed as they are
+            return value
+    return json.dumps(value, indent=indent, ensure_ascii=False)
 
 
 class ChildLogTableViewMixin:

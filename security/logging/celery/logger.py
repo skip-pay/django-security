@@ -1,5 +1,10 @@
+import json
+
+from django.core.serializers.json import DjangoJSONEncoder
+from django.template.defaultfilters import truncatechars
 from django.utils.timezone import now
 
+from security.config import settings
 from security.enums import LoggerName
 from security.logging.common import SecurityLogger
 from security.backends.signals import (
@@ -8,6 +13,26 @@ from security.backends.signals import (
     celery_task_run_failed, celery_task_run_retried, celery_task_run_output_updated, celery_task_invocation_succeeded,
     celery_task_invocation_failed, celery_task_invocation_duplicate
 )
+from security.logging.requests.utils import truncate_body
+
+
+def clean_result(result, max_length):
+    """
+    Returns task result unchanged if its JSON representation fits into max_length, otherwise the JSON
+    representation truncated to max_length characters is returned.
+    """
+    if result is None or max_length is None:
+        return result
+
+    try:
+        serialized_result = json.dumps(result, cls=DjangoJSONEncoder)
+    except (TypeError, ValueError):
+        serialized_result = str(result)
+
+    if len(serialized_result) <= max_length:
+        return result
+
+    return truncatechars(truncate_body(serialized_result, max_length), max_length)
 
 
 class CeleryInvocationLogger(SecurityLogger):
@@ -157,7 +182,7 @@ class CeleryTaskRunLogger(SecurityLogger):
         )
 
     def log_succeeded(self, result):
-        self.result = result
+        self.result = clean_result(result, settings.LOG_TASK_RESULT_LENGTH)
         self.stop = now()
         celery_task_run_succeeded.send(
             sender=CeleryTaskRunLogger,
